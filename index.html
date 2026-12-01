@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Machine 6 — FA Cache: LRU vs MRU</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Machine 6 — Fully Associative Cache</h1>
+    <p>LRU vs MRU Comparison</p>
+  </header>
+
+  <!-- configuration -->
+  <section id="controls">
+    <h2>Configuration</h2>
+
+    <div class="control-row">
+      <label>Cache Blocks (n):
+        <input id="numBlocks" type="number" value="4" min="4">
+      </label>
+      <label>Block Size (words):
+        <input id="blockSize" type="number" value="4" min="2">
+      </label>
+      <label>Read Policy:
+        <select id="readPolicy">
+          <option value="non-load-through">Non-load-through</option>
+          <option value="load-through">Load-through</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="control-row">
+      <label>Cache Time (cycles):
+        <input id="cacheTime" type="number" value="1" min="1">
+      </label>
+      <label>Memory Time (cycles):
+        <input id="memoryTime" type="number" value="10" min="1">
+      </label>
+    </div>
+
+    <div class="control-row">
+      <label>Block Sequence (comma-separated):
+        <textarea id="sequence" rows="2">0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7</textarea>
+      </label>
+    </div>
+
+    <div class="control-row">
+      <button id="runBtn">Run Simulation</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <p id="errorMsg" class="error"></p>
+  </section>
+
+  <!-- LRU vs MRU side-by-side -->
+  <section id="comparison-section">
+    <h2>LRU vs MRU Comparison</h2>
+
+    <div class="comparison-grid">
+      <!-- LRU panel -->
+      <div class="policy-panel">
+        <h3>LRU (Least Recently Used)</h3>
+        <div id="grid-lru" class="cache-grid"></div>
+        <h4>Statistics</h4>
+        <div id="stats-lru" class="stats-grid"></div>
+      </div>
+
+      <!-- MRU panel -->
+      <div class="policy-panel">
+        <h3>MRU (Most Recently Used)</h3>
+        <div id="grid-mru" class="cache-grid"></div>
+        <h4>Statistics</h4>
+        <div id="stats-mru" class="stats-grid"></div>
+      </div>
+    </div>
+
+    <!-- comparison table -->
+    <h2>Comparison Table</h2>
+    <table id="comparison-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>LRU</th>
+          <th>MRU</th>
+          <th>Winner</th>
+        </tr>
+      </thead>
+      <tbody id="comparison-body">
+        <tr><td colspan="4" style="text-align:center; color:#999;">Run a simulation to see results</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- trace log -->
+  <section id="log-section">
+    <h2>Trace Log</h2>
+    <div id="log">(step-by-step trace log will appear here — owned by #4)</div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
