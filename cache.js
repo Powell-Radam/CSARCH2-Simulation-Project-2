@@ -65,15 +65,15 @@ class cache {
         }
         let index = this.findBlock(block);
         let result;
+        let evictedTag = null;
         this.clock++;
         
         if(index !== -1){
             this.hit++;
-            result = "HIT!"
+            result = "HIT!";
         }
         else{
             index = this.findEmpty();
-
             if(index !== -1){
                 this.cache[index] = block;
             }
@@ -84,14 +84,16 @@ class cache {
                 else if(this.algorithm === "MRU"){
                     index = this.MRU();
                 }
+                evictedTag = this.cache[index];   // capture before overwrite
                 this.cache[index] = block;
             }
             this.miss++;
-            result = "MISS!"
+            result = "MISS!";
         }
         this.lastUsed[index] = this.clock;
-        return result;
+        return { result, lineIndex: index, evictedTag, blockAddr: block };
     }
+
     //finds the least recently used block
     LRU(){
         let smallest = 0;
