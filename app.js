@@ -1,4 +1,11 @@
 import { cache } from './cache.js';
+import { generateSequential, generateRepeated, generateRandom } from './sequences.js';
+
+// playback variables
+
+let currentRuns = null;
+let currentStep = 0;
+let playTimer = null;
 
 // utilities
 
@@ -19,6 +26,55 @@ function validateInputs(n, bs) {
   err.textContent = '';
   return true;
 }
+
+function parseSequence() {
+  const raw = document.getElementById('sequence').value.trim();
+
+  if (!raw) {
+    throw new Error('Please enter a block sequence (0–1023).');
+  }
+
+  const parts = raw.split(',');
+  const values = parts.map(part => part.trim());
+
+  if (values.some(value => value === '' || !/^\d+$/.test(value))) {
+    throw new Error('Sequence must contain whole numbers separated by commas.');
+  }
+
+  const sequence = values.map(Number);
+
+  if (sequence.some(value => value < 0 || value >= 1024)) {
+    throw new Error('Every block number must be between 0 and 1023.');
+  }
+
+  return sequence;
+}
+
+// sequence generator controls
+
+document.getElementById('generateBtn').addEventListener('click', () => {
+  const length = Number(document.getElementById('sequenceLength').value);
+  const error = document.getElementById('errorMsg');
+
+  if (!Number.isInteger(length) || length < 1 || length > 200) {
+    error.textContent = 'Sequence length must be a whole number from 1 to 200.';
+    return;
+  }
+
+  const type = document.getElementById('sequenceGenerator').value;
+  let sequence;
+
+  if (type === 'sequential') {
+    sequence = generateSequential(length);
+  } else if (type === 'repeated') {
+    sequence = generateRepeated(length);
+  } else {
+    sequence = generateRandom(length);
+  }
+
+  document.getElementById('sequence').value = sequence.join(',');
+  error.textContent = '';
+});
 
 function computeRecencyRanks(lastUsed) {
   // rank 0 = MRU (highest timestamp), highest rank = LRU (lowest timestamp)
@@ -111,57 +167,233 @@ function renderComparisonTable(lru, mru) {
   }).join('');
 }
 
-// event handlers
+// step-by-step rendering
 
-document.getElementById('runBtn').addEventListener('click', () => {
-  const n = +document.getElementById('numBlocks').value;
-  const bs = +document.getElementById('blockSize').value;
-  if (!validateInputs(n, bs)) return;
+function renderStep(stepIndex) {
+  if (!currentRuns) return;
 
-  const ct = +document.getElementById('cacheTime').value;
-  const mt = +document.getElementById('memoryTime').value;
-  const readPolicy = document.getElementById('readPolicy').value;
-  const seq = document.getElementById('sequence').value
-    .split(',').map(s => +s.trim()).filter(x => !isNaN(x) && x >= 0 && x < 1024);
+  const lruEntry = currentRuns.lru.trace[stepIndex];
+  const mruEntry = currentRuns.mru.trace[stepIndex];
 
-  if (seq.length === 0) {
-    document.getElementById('errorMsg').textContent = 'Please enter a valid block sequence (0–1023).';
+  renderCacheState('grid-lru', lruEntry.cacheState, lruEntry.lastUsed,
+    lruEntry.lineIndex, lruEntry.hit, lruEntry.evictedTag);
+
+  renderCacheState('grid-mru', mruEntry.cacheState, mruEntry.lastUsed,
+    mruEntry.lineIndex, mruEntry.hit, mruEntry.evictedTag);
+
+  currentStep = stepIndex;
+
+  document.getElementById('step-status').textContent =
+    `Access ${stepIndex + 1} of ${currentRuns.sequence.length} — Block ${lruEntry.blockAddr}`;
+
+  document.getElementById('prevBtn').disabled = stepIndex === 0;
+  document.getElementById('nextBtn').disabled = stepIndex === currentRuns.sequence.length - 1;
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('playBtn').textContent = 'Play';
+
+  document.querySelectorAll('.trace-entry').forEach((entry, index) => {
+    entry.classList.toggle('current', index === stepIndex);
+  });
+}
+
+function renderFinalSnapshot() {
+  if (!currentRuns) return;
+
+  const lastIndex = currentRuns.sequence.length - 1;
+  const lruEntry = currentRuns.lru.trace[lastIndex];
+  const mruEntry = currentRuns.mru.trace[lastIndex];
+
+  renderCacheState('grid-lru', lruEntry.cacheState, lruEntry.lastUsed,
+    lruEntry.lineIndex, lruEntry.hit, lruEntry.evictedTag);
+
+  renderCacheState('grid-mru', mruEntry.cacheState, mruEntry.lastUsed,
+    mruEntry.lineIndex, mruEntry.hit, mruEntry.evictedTag);
+
+  document.getElementById('step-status').textContent =
+    `Final snapshot — ${currentRuns.sequence.length} accesses completed`;
+
+  document.getElementById('prevBtn').disabled = true;
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('playBtn').textContent = 'Play';
+
+  document.querySelectorAll('.trace-entry').forEach(entry => {
+    entry.classList.remove('current');
+  });
+}
+
+function renderTraceLog() {
+  const log = document.getElementById('log');
+
+  log.innerHTML = currentRuns.sequence.map((block, index) => {
+    const lru = currentRuns.lru.trace[index];
+    const mru = currentRuns.mru.trace[index];
+
+    const lruResult = lru.hit ? 'HIT' : 'MISS';
+    const mruResult = mru.hit ? 'HIT' : 'MISS';
+
+    const lruEviction = lru.evictedTag === null ? '' : `, evicted block ${lru.evictedTag}`;
+    const mruEviction = mru.evictedTag === null ? '' : `, evicted block ${mru.evictedTag}`;
+
+    return `<div class="trace-entry" data-step="${index}">
+      <strong>Step ${index + 1}:</strong> Access block ${block}<br>
+      LRU: <span class="${lru.hit ? 'trace-hit' : 'trace-miss'}">${lruResult}</span>
+      in cache line ${lru.lineIndex}${lruEviction}<br>
+      MRU: <span class="${mru.hit ? 'trace-hit' : 'trace-miss'}">${mruResult}</span>
+      in cache line ${mru.lineIndex}${mruEviction}
+    </div>`;
+  }).join('');
+}
+
+// playback controls
+
+function stopPlayback() {
+  if (playTimer !== null) {
+    clearInterval(playTimer);
+    playTimer = null;
+  }
+
+  document.getElementById('playBtn').textContent = 'Play';
+}
+
+function showCurrentView() {
+  if (!currentRuns) return;
+
+  if (document.getElementById('snapshotMode').value === 'final') {
+    stopPlayback();
+    renderFinalSnapshot();
+  } else {
+    renderStep(currentStep);
+  }
+}
+
+document.getElementById('snapshotMode').addEventListener('change', () => {
+  stopPlayback();
+  showCurrentView();
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  stopPlayback();
+
+  if (currentStep > 0) {
+    renderStep(currentStep - 1);
+  }
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  stopPlayback();
+
+  if (currentRuns && currentStep < currentRuns.sequence.length - 1) {
+    renderStep(currentStep + 1);
+  }
+});
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (!currentRuns || document.getElementById('snapshotMode').value !== 'step') return;
+
+  if (playTimer !== null) {
+    stopPlayback();
     return;
   }
 
+  if (currentStep >= currentRuns.sequence.length - 1) {
+    renderStep(0);
+  }
+
+  document.getElementById('playBtn').textContent = 'Pause';
+
+  playTimer = setInterval(() => {
+    if (currentStep >= currentRuns.sequence.length - 1) {
+      stopPlayback();
+      return;
+    }
+
+    renderStep(currentStep + 1);
+    document.getElementById('playBtn').textContent = 'Pause';
+  }, 800);
+});
+
+// event handlers
+
+document.getElementById('runBtn').addEventListener('click', () => {
+  stopPlayback();
+
   try {
+    const n = Number(document.getElementById('numBlocks').value);
+    const bs = Number(document.getElementById('blockSize').value);
+    const ct = Number(document.getElementById('cacheTime').value);
+    const mt = Number(document.getElementById('memoryTime').value);
+
+    if (!validateInputs(n, bs, ct, mt)) return;
+
+    const readPolicy = document.getElementById('readPolicy').value;
+    const seq = parseSequence();
+
     // run both policies on identical inputs
+
     const lruCache = new cache(n, bs, 'LRU', readPolicy, ct, mt);
     const mruCache = new cache(n, bs, 'MRU', readPolicy, ct, mt);
+
     const lruRun = runSequence(lruCache, seq);
     const mruRun = runSequence(mruCache, seq);
 
-    const lruLast = lruRun.trace[lruRun.trace.length - 1];
-    const mruLast = mruRun.trace[mruRun.trace.length - 1];
+    currentRuns = {
+      sequence: seq,
+      lru: lruRun,
+      mru: mruRun
+    };
 
-    // render LRU panel
-    renderCacheState('grid-lru', lruLast.cacheState, lruLast.lastUsed,
-                     lruLast.lineIndex, lruLast.hit, lruLast.evictedTag);
+    currentStep = 0;
+
+    // render statistics and comparison
+
     renderStats('stats-lru', lruRun.stats);
-
-    // render MRU panel
-    renderCacheState('grid-mru', mruLast.cacheState, mruLast.lastUsed,
-                     mruLast.lineIndex, mruLast.hit, mruLast.evictedTag);
     renderStats('stats-mru', mruRun.stats);
-
-    // render comparison table
     renderComparisonTable(lruRun.stats, mruRun.stats);
+
+    // render trace log
+
+    renderTraceLog();
+
+    document.getElementById('prevBtn').disabled = false;
+    document.getElementById('nextBtn').disabled = false;
+    document.getElementById('playBtn').disabled = false;
+
+    if (document.getElementById('snapshotMode').value === 'step') {
+      renderStep(0);
+    } else {
+      renderFinalSnapshot();
+    }
+
+    document.getElementById('errorMsg').textContent = '';
+
   } catch (e) {
     document.getElementById('errorMsg').textContent = e.message;
   }
 });
 
 document.getElementById('resetBtn').addEventListener('click', () => {
+  stopPlayback();
+
+  currentRuns = null;
+  currentStep = 0;
+
   document.getElementById('grid-lru').innerHTML = '';
   document.getElementById('grid-mru').innerHTML = '';
   document.getElementById('stats-lru').innerHTML = '';
   document.getElementById('stats-mru').innerHTML = '';
+
   document.getElementById('comparison-body').innerHTML =
     '<tr><td colspan="4" style="text-align:center; color:#999;">Run a simulation to see results</td></tr>';
+
+  document.getElementById('log').textContent =
+    'Run a simulation to generate the step-by-step trace.';
+
   document.getElementById('errorMsg').textContent = '';
+  document.getElementById('step-status').textContent = 'Run a simulation to begin.';
+
+  document.getElementById('prevBtn').disabled = true;
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('playBtn').textContent = 'Play';
 });

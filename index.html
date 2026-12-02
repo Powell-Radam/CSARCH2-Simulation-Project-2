@@ -46,9 +46,26 @@
       </label>
     </div>
 
+    <!-- Sequence generator controls -->
+    <div id="generator-controls" class="control-row">
+      <label>Sequence Generator:
+        <select id="sequenceGenerator">
+          <option value="sequential">Sequential</option>
+          <option value="repeated">Repeated Blocks</option>
+          <option value="random">Random</option>
+        </select>
+      </label>
+
+      <label>Number of accesses:
+        <input id="sequenceLength" type="number" value="16" min="1" max="200">
+      </label>
+
+      <button id="generateBtn" type="button">Generate Sequence</button>
+    </div>
+
     <div class="control-row">
-      <button id="runBtn">Run Simulation</button>
-      <button id="resetBtn">Reset</button>
+      <button id="runBtn" type="button">Run Simulation</button>
+      <button id="resetBtn" type="button">Reset</button>
     </div>
 
     <p id="errorMsg" class="error"></p>
@@ -57,6 +74,23 @@
   <!-- LRU vs MRU side-by-side -->
   <section id="comparison-section">
     <h2>LRU vs MRU Comparison</h2>
+
+    <!-- Playback controls -->
+    <div class="playback-controls">
+      <label>Display:
+        <select id="snapshotMode">
+          <option value="final">Final Snapshot</option>
+          <option value="step">Step-by-step</option>
+        </select>
+      </label>
+
+      <div id="step-controls">
+        <button id="prevBtn" type="button" disabled>Previous</button>
+        <button id="nextBtn" type="button" disabled>Next</button>
+        <button id="playBtn" type="button" disabled>Play</button>
+        <span id="step-status">Run a simulation to begin.</span>
+      </div>
+    </div>
 
     <div class="comparison-grid">
       <!-- LRU panel -->
@@ -96,7 +130,7 @@
   <!-- trace log -->
   <section id="log-section">
     <h2>Trace Log</h2>
-    <div id="log">(step-by-step trace log will appear here — owned by #4)</div>
+    <div id="log">Run a simulation to generate the step-by-step trace.</div>
   </section>
 
   <script type="module" src="app.js"></script>

@@ -215,6 +215,39 @@ button#resetBtn:hover { background: #666; }
   background: #eef2ff;
 }
 
+/* playback and sequence generator */
+
+.playback-controls, #generator-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.playback-controls label {
+  flex: 0 0 auto;
+}
+
+.playback-controls button, #generator-controls button {
+  cursor: pointer;
+}
+
+#step-controls {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.playback-controls:has(#snapshotMode option[value="step"]:checked) #step-controls {
+  display: flex;
+}
+
+#step-status {
+  font-weight: 600;
+}
+
 /* trace log */
 
 #log {
@@ -224,7 +257,31 @@ button#resetBtn:hover { background: #666; }
   border: 1px solid #e0e0e0;
   border-radius: 6px;
   padding: 12px;
-  max-height: 300px;
+  max-height: 360px;
   overflow-y: auto;
   color: #666;
+}
+
+.trace-entry {
+  padding: 8px 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+.trace-entry.current {
+  outline: 2px solid #4b86d8;
+  background: rgba(75,134,216,.10);
+}
+
+.trace-hit {
+  color: #168447;
+  font-weight: 700;
+}
+
+.trace-miss {
+  color: #bd5b20;
+  font-weight: 700;
+}
+
+.view-hidden {
+  display: none !important;
 }
