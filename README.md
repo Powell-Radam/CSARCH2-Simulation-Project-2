@@ -3,7 +3,7 @@
 Web-based cache memory simulator for **Machine 6**, comparing **Fully Associative (FA) + LRU** and **Fully Associative (FA) + MRU** side by side on the same memory access sequence.
 
 #### Hosted Link: https://powell-radam.github.io/CSARCH2-Simulation-Project-2/
-#### Video Link:
+#### Video Link: https://youtu.be/mnPWpsvYpKE?si=8nSbI5eGqRqzfvrz
 
 ## 1. Running Locally
 
