@@ -52,12 +52,13 @@ function parseSequence() {
 
 // sequence generator controls
 
-document.getElementById('generateBtn').addEventListener('click', () => {
-  const length = Number(document.getElementById('sequenceLength').value);
+document.getElementById('generateBtn').addEventListener('click', () => { 
+  const n = Number(document.getElementById('numBlocks').value);
   const error = document.getElementById('errorMsg');
 
-  if (!Number.isInteger(length) || length < 1 || length > 200) {
-    error.textContent = 'Sequence length must be a whole number from 1 to 200.';
+  // validate n
+  if (!isPowerOfTwo(n) || n < 4) {
+    error.textContent = 'Please enter a valid number of cache blocks (power of 2, >= 4) first.';
     return;
   }
 
@@ -65,11 +66,11 @@ document.getElementById('generateBtn').addEventListener('click', () => {
   let sequence;
 
   if (type === 'sequential') {
-    sequence = generateSequential(length);
+    sequence = generateSequential(n);
   } else if (type === 'repeated') {
-    sequence = generateRepeated(length);
+    sequence = generateRepeated(n);
   } else {
-    sequence = generateRandom(length);
+    sequence = generateRandom(64); 
   }
 
   document.getElementById('sequence').value = sequence.join(',');
@@ -324,7 +325,7 @@ document.getElementById('runBtn').addEventListener('click', () => {
     const ct = Number(document.getElementById('cacheTime').value);
     const mt = Number(document.getElementById('memoryTime').value);
 
-    if (!validateInputs(n, bs, ct, mt)) return;
+    if (!validateInputs(n, bs)) return;
 
     const readPolicy = document.getElementById('readPolicy').value;
     const seq = parseSequence();
