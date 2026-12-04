@@ -74,8 +74,6 @@ Total Memory Access Time (whole-block, B words per access):
   Load-through:      Total = (h · B · tc) + (m · (tc + B · tm))
 ```
 
-Note that `AMAT` models a single-word reference (`tc` on hit, `+1 · tc` extra penalty per miss under non-load-through), whereas `Total Memory Access Time` accounts for reading all `B` words of each accessed block (`B · tc` on hit, `+B · tc` extra penalty per miss under non-load-through).
-
 ## 5. Test Cases
 
 With `n` = number of cache blocks (implemented in [`sequences.js`](sequences.js)):
